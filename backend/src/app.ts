@@ -1,12 +1,31 @@
-import express from 'express';
-import 'dotenv/config';
-import cors from 'cors';
+import express from "express";
+import mongoose from "mongoose";
+import "dotenv/config";
+import cors from "cors";
+import router from "./routes/products";
+import { errorHandler } from "./middlewares/errorHandler";
 
 const PORT = Number(process.env.PORT) || 3000;
+const DB_ADDRESS =
+  process.env.DB_ADDRESS || "mongodb://127.0.0.1:27017/weblarek";
 
 const app = express();
 app.use(cors());
+app.use(express.json());
+app.use('/product', router);
+app.use(errorHandler);
 
-app.listen(PORT, () => {
-  console.log(`Express-сервер запущен на порте ${PORT}`);
-});
+async function startServer(): Promise<void> {
+  try {
+    await mongoose.connect(DB_ADDRESS);
+    console.log("MongoDB успешно подключена");
+
+    app.listen(PORT, () => {
+      console.log(`Express-сервер запущен на порте ${PORT}`);
+    });
+  } catch (err) {
+    console.error(`Ошибка запуска сервера ${err}`);
+  }
+}
+
+startServer();
