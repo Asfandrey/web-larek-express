@@ -2,7 +2,8 @@ import express from "express";
 import mongoose from "mongoose";
 import "dotenv/config";
 import cors from "cors";
-import router from "./routes/products";
+import productRouter from "./routes/products";
+import orderRouter from "./routes/orders";
 import { errorHandler } from "./middlewares/errorHandler";
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -12,7 +13,8 @@ const DB_ADDRESS =
 const app = express();
 app.use(cors());
 app.use(express.json());
-app.use('/product', router);
+app.use("/product", productRouter);
+app.use("/order", orderRouter);
 app.use(errorHandler);
 
 async function startServer(): Promise<void> {
