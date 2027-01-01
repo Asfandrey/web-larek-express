@@ -1,0 +1,600 @@
+openapi: 3.0.3
+
+info:
+  version: 1.0.0
+  title: web-larek-express
+  description: |
+    API интернет-магазина.
+
+    Основные возможности:
+    - Получение каталога товаров.
+    - Оформление заказов.
+    - Регистрация и авторизация пользователей.
+    - Создание, редактирование и удаление товаров.
+    - Загрузка изображений.
+
+servers:
+  - url: http://localhost:3000
+    description: Сервер для разработки
+
+tags:
+  - name: Products
+    description: Управление товарами
+  - name: Orders
+    description: Оформление заказов
+  - name: Auth
+    description: Регистрация и авторизация
+  - name: Upload
+    description: Загрузка изображений
+
+paths:
+  /product:
+    get:
+      tags:
+        - Products
+      summary: Получение списка товаров
+      description: Возвращает список всех товаров и их общее количество
+      operationId: getProducts
+      responses:
+        '200':
+          description: 'Список товаров успешно получен'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductList'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      tags:
+        - Products
+      summary: Создание товара
+      description: Создаёт новый товар и возвращает его данные
+      operationId: createProduct
+      security:
+        - bearerAuth: []
+      requestBody:
+        description: 'Данные нового товара'
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProduct'
+      responses:
+        '201':
+          $ref: '#/components/responses/ProductResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /product/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ProductId'
+
+    get:
+      tags:
+        - Products
+      summary: Получение товара по идентификатору
+      description: 'Возвращает данные товара по его идентификатору'
+      operationId: getProductById
+      responses:
+        '200':
+          $ref: '#/components/responses/ProductResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    patch:
+      tags:
+        - Products
+      summary: Обновление товара
+      description: 'Частично обновляет данные товара по его идентификатору'
+      operationId: updateProduct
+      security:
+        - bearerAuth: []
+      requestBody:
+        description: 'Данные для обновления товара'
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProduct'
+      responses:
+        '200':
+          $ref: '#/components/responses/ProductResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      tags:
+        - Products
+      summary: Удаление товара
+      description: 'Удаляет товар по его идентификатору и возвращает данные удалённого товара'
+      operationId: deleteProduct
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/ProductResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /order:
+    post:
+      tags:
+        - Orders
+      summary: Оформление заказа
+      description: 'Проверяет данные заказа, наличие товаров и итоговую стоимость, возвращает идентификатор и сумму заказа'
+      operationId: createOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Order'
+      responses:
+        '200':
+          description: 'Заказ успешно создан'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /upload:
+    post:
+      tags:
+        - Upload
+      summary: Загрузка изображения
+      description: 'Загружает изображение во временное хранилище и возвращает данные файла'
+      operationId: uploadFile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: 'Изображение успешно загружено'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/File'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/register:
+    post:
+      tags:
+        - Auth
+      summary: Регистрация пользователя
+      description: 'Создаёт нового пользователя и выдаёт токены аутентификации'
+      operationId: registerUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          $ref: '#/components/responses/AuthTokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Вход в аккаунт
+      description: 'Проверяет учётные данные пользователя и выдаёт токены аутентификации'
+      operationId: loginUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/AuthTokenResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/user:
+    get:
+      tags:
+        - Auth
+      summary: Получение данных пользователя
+      description: 'Возвращает данные текущего аутентифицированного пользователя'
+      operationId: getCurrentUser
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 'Данные пользователя успешно получены'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/token:
+    get:
+      tags:
+        - Auth
+      summary: Обновление токенов
+      description: 'Проверяет refreshToken и выдаёт новую пару токенов аутентификации'
+      operationId: refreshToken
+      security:
+        - refreshCookie: []
+      responses:
+        '200':
+          $ref: '#/components/responses/AuthTokenResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/logout:
+    get:
+      tags:
+        - Auth
+      summary: Выход из аккаунта
+      description: 'Удаляет refreshToken из базы данных и очищает cookie'
+      operationId: logoutUser
+      security:
+        - refreshCookie: []
+      responses:
+        '200':
+          $ref: '#/components/responses/LogoutCookieResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  schemas:
+    Email:
+      type: string
+      format: email
+
+    SuccessResponse:
+      type: object
+      required:
+        - success
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+
+    File:
+      type: object
+      required:
+        - fileName
+        - originalName
+      properties:
+        fileName:
+          type: string
+        originalName:
+          type: string
+
+    ProductBase:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 2
+          maxLength: 30
+          example: Мамка-таймер
+        price:
+          type: number
+          nullable: true
+          example: 1500
+        description:
+          type: string
+        category:
+          type: string
+        image:
+          $ref: '#/components/schemas/File'
+
+    Product:
+      allOf:
+        - $ref: '#/components/schemas/ProductBase'
+        - type: object
+          required:
+            - _id
+            - title
+            - price
+            - category
+            - image
+          properties:
+            _id:
+              type: string
+
+    CreateProduct:
+      allOf:
+        - $ref: '#/components/schemas/ProductBase'
+        - type: object
+          required:
+            - title
+            - category
+            - image
+
+    UpdateProduct:
+      $ref: '#/components/schemas/ProductBase'
+
+    ProductList:
+      type: object
+      required:
+        - total
+        - items
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+
+    Order:
+      type: object
+      required:
+        - payment
+        - email
+        - phone
+        - address
+        - total
+        - items
+      properties:
+        payment:
+          type: string
+          enum:
+            - card
+            - online
+        email:
+          $ref: '#/components/schemas/Email'
+        phone:
+          type: string
+        address:
+          type: string
+        total:
+          type: number
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: string
+
+    OrderResult:
+      type: object
+      required:
+        - id
+        - total
+      properties:
+        id:
+          type: string
+        total:
+          type: number
+
+    User:
+      type: object
+      required:
+        - email
+        - name
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+        name:
+          type: string
+          minLength: 2
+          maxLength: 30
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+        password:
+          type: string
+          format: password
+
+    RegisterRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+        password:
+          type: string
+          format: password
+          minLength: 6
+        name:
+          type: string
+          minLength: 2
+          maxLength: 30
+          default: 'Ё-мое'
+
+    TokenResponse:
+      allOf:
+        - $ref: '#/components/schemas/UserResponse'
+        - type: object
+          required:
+            - accessToken
+          properties:
+            accessToken:
+              type: string
+
+    UserResponse:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          required:
+            - user
+          properties:
+            user:
+              $ref: '#/components/schemas/User'
+
+    LogoutResponse:
+      $ref: '#/components/schemas/SuccessResponse'
+
+    Error:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          pattern: '\S'
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: refreshToken
+
+  responses:
+    BadRequest:
+      description: 'Некорректные данные запроса'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Unauthorized:
+      description: 'Требуется аутентификация или недействительные учётные данные'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    NotFound:
+      description: 'Запрашиваемый ресурс не найден'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Conflict:
+      description: 'Конфликт с существующими данными'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    InternalServerError:
+      description: 'Внутренняя ошибка сервера'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    ProductResponse:
+      description: 'Данные товара'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Product'
+
+    AuthTokenResponse:
+      description: 'Данные пользователя и токены аутентификации'
+      headers:
+        Set-Cookie:
+          description: 'Устанавливает refreshToken в HttpOnly cookie'
+          schema:
+            type: string
+          example: 'refreshToken=jwt-token; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TokenResponse'
+
+    LogoutCookieResponse:
+      description: 'Выход из аккаунта выполнен успешно'
+      headers:
+        Set-Cookie:
+          description: 'Удаляет cookie refreshToken'
+          schema:
+            type: string
+          example: 'refreshToken=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LogoutResponse'
+
+  parameters:
+    ProductId:
+      name: id
+      in: path
+      required: true
+      description: 'Идентификатор товара'
+      schema:
+        type: string
+        pattern: ^[0-9a-fA-F]{24}$
+
+
