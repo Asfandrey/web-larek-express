@@ -25,6 +25,17 @@ export function errorHandler(
     });
     return;
   }
+  if (
+    err instanceof SyntaxError &&
+    "type" in err &&
+    err.type === "entity.parse.failed"
+  ) {
+    res.status(400).json({
+      message: "Некорректный формат JSON",
+    });
+    return;
+  }
+
   if (err instanceof mongoose.mongo.MongoServerError && err.code === 11000) {
     res.status(409).json({
       message: "Конфликт с существующими данными",
