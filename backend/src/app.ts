@@ -2,6 +2,7 @@ import express from "express";
 import mongoose from "mongoose";
 import "dotenv/config";
 import cors from "cors";
+import path from "node:path";
 import productRouter from "./routes/products";
 import orderRouter from "./routes/orders";
 import { errorHandler } from "./middlewares/errorHandler";
@@ -12,6 +13,8 @@ const DB_ADDRESS =
 
 const app = express();
 app.use(cors());
+app.use(express.static(path.join(__dirname, "../public")));
+
 app.use(express.json());
 app.use("/product", productRouter);
 app.use("/order", orderRouter);
